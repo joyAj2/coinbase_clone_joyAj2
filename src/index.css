@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  /* Coinbase brand & project palette */
+  --color-coinbase-blue: #1652f0;
+  --color-coinbase-blue-hover: #0842c4;
+  --color-dark-bg: #0a0b0d;
+  --color-dark-surface: #121318;
+}
+
+:root {
+  font-family: "Coinbase Sans", "Rethink Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  max-width: 100vw;
+  overflow-x: hidden;
+  background: #fff;
+  color: #0a0b0d;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+@keyframes ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-ticker {
+  animation: ticker 50s linear infinite;
+}
