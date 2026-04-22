@@ -4,7 +4,8 @@ import Card from '../components/common/Card'
 import PageContainer from '../components/layout/PageContainer'
 import PriceTicker from '../components/crypto/PriceTicker'
 import PriceChart from '../components/crypto/PriceChart'
-import { cryptoAssets, trustStats } from '../data/cryptoData'
+import { trustStats } from '../data/cryptoData'
+import { useCryptoFeed } from '../hooks/useCryptoFeed'
 
 function formatPrice(value) {
   return new Intl.NumberFormat('en-US', {
@@ -21,9 +22,11 @@ function formatCompact(value) {
   return `$${value.toFixed(0)}`
 }
 
-const topAssets = cryptoAssets.slice(0, 10)
-
 function Home() {
+  const { assets, loading, error } = useCryptoFeed('/api/crypto')
+  const topAssets = assets.slice(0, 10)
+  const hasMarketData = !loading && !error && assets.length > 0
+
   return (
     <>
       {/* Hero */}
@@ -53,38 +56,49 @@ function Home() {
                 View all
               </Link>
             </div>
-            <ul className="mt-5 space-y-3">
-              {topAssets.slice(0, 5).map((asset) => (
-                <li key={asset.id}>
-                  <Link
-                    to={`/asset/${asset.id}`}
-                    className="flex items-center justify-between rounded-xl border border-slate-100 p-3 transition hover:bg-slate-50"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
-                        {asset.symbol}
+            {loading ? (
+              <div className="mt-5 flex items-center gap-3 rounded-xl border border-slate-100 p-4 text-sm font-medium text-slate-600">
+                <span className="size-5 animate-spin rounded-full border-2 border-slate-300 border-t-coinbase-blue" />
+                Loading market movers...
+              </div>
+            ) : error ? (
+              <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                {error}
+              </div>
+            ) : (
+              <ul className="mt-5 space-y-3">
+                {topAssets.slice(0, 5).map((asset) => (
+                  <li key={asset.id}>
+                    <Link
+                      to={`/asset/${asset.id}`}
+                      className="flex items-center justify-between rounded-xl border border-slate-100 p-3 transition hover:bg-slate-50"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
+                          {asset.symbol}
+                        </div>
+                        <span className="font-medium text-slate-900">{asset.name}</span>
                       </div>
-                      <span className="font-medium text-slate-900">{asset.name}</span>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-slate-800">{formatPrice(asset.price)}</p>
-                      <p
-                        className={`text-xs font-semibold ${asset.change24h >= 0 ? 'text-green-500' : 'text-red-500'}`}
-                      >
-                        {asset.change24h >= 0 ? '+' : ''}
-                        {asset.change24h.toFixed(2)}%
-                      </p>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                      <div className="text-right">
+                        <p className="text-sm font-medium text-slate-800">{formatPrice(asset.price)}</p>
+                        <p
+                          className={`text-xs font-semibold ${asset.change24h >= 0 ? 'text-green-500' : 'text-red-500'}`}
+                        >
+                          {asset.change24h >= 0 ? '+' : ''}
+                          {asset.change24h.toFixed(2)}%
+                        </p>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </PageContainer>
       </section>
 
       {/* Animated price ticker */}
-      <PriceTicker assets={cryptoAssets} />
+      {assets.length > 0 ? <PriceTicker assets={assets} /> : null}
 
       {/* Your portfolio (mock) */}
       <section className="border-b border-slate-200 py-14 sm:py-16">
@@ -96,46 +110,59 @@ function Home() {
             Track your holdings with mock data. Sign in to see your real portfolio.
           </p>
           <Card className="mt-8">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-medium text-slate-500">Total balance</p>
-                <p className="mt-1 text-3xl font-bold text-slate-900 sm:text-4xl">$12,450.00</p>
-                <p className="mt-1 text-sm font-medium text-green-500">+2.34% (24h)</p>
+            {loading ? (
+              <div className="flex items-center gap-3 text-sm font-medium text-slate-600">
+                <span className="size-5 animate-spin rounded-full border-2 border-slate-300 border-t-coinbase-blue" />
+                Loading portfolio market data...
               </div>
-              <div className="h-24 w-full min-w-[200px] max-w-xs rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 sm:h-20">
-                <PriceChart
-                  data={cryptoAssets[0].chartData['1D']}
-                  width={280}
-                  height={80}
-                  className="rounded-xl"
-                />
+            ) : error ? (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {error}
               </div>
-            </div>
-            <div className="mt-8 grid gap-4 sm:grid-cols-3">
-              {['BTC', 'ETH', 'SOL'].map((symbol) => {
-                const asset = cryptoAssets.find((a) => a.symbol === symbol)
-                if (!asset) return null
-                return (
-                  <div
-                    key={symbol}
-                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 p-4"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm font-semibold text-slate-700 shadow-sm">
-                        {symbol}
-                      </div>
-                      <div>
-                        <p className="font-medium text-slate-900">{asset.name}</p>
-                        <p className="text-sm text-slate-500">{formatPrice(asset.price)}</p>
-                      </div>
-                    </div>
-                    <p className={`text-sm font-semibold ${asset.change24h >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                      {asset.change24h >= 0 ? '+' : ''}{asset.change24h.toFixed(2)}%
-                    </p>
+            ) : (
+              <>
+                <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-slate-500">Total balance</p>
+                    <p className="mt-1 text-3xl font-bold text-slate-900 sm:text-4xl">$12,450.00</p>
+                    <p className="mt-1 text-sm font-medium text-green-500">+2.34% (24h)</p>
                   </div>
-                )
-              })}
-            </div>
+                  <div className="h-24 w-full min-w-[200px] max-w-xs rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 sm:h-20">
+                    <PriceChart
+                      data={topAssets[0]?.chartData?.['1D'] || []}
+                      width={280}
+                      height={80}
+                      className="rounded-xl"
+                    />
+                  </div>
+                </div>
+                <div className="mt-8 grid gap-4 sm:grid-cols-3">
+                  {['BTC', 'ETH', 'SOL'].map((symbol) => {
+                    const asset = assets.find((a) => a.symbol === symbol)
+                    if (!asset) return null
+                    return (
+                      <div
+                        key={symbol}
+                        className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 p-4"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm font-semibold text-slate-700 shadow-sm">
+                            {symbol}
+                          </div>
+                          <div>
+                            <p className="font-medium text-slate-900">{asset.name}</p>
+                            <p className="text-sm text-slate-500">{formatPrice(asset.price)}</p>
+                          </div>
+                        </div>
+                        <p className={`text-sm font-semibold ${asset.change24h >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                          {asset.change24h >= 0 ? '+' : ''}{asset.change24h.toFixed(2)}%
+                        </p>
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
+            )}
           </Card>
         </PageContainer>
       </section>
@@ -152,71 +179,83 @@ function Home() {
             </Button>
           </div>
           <div className="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="min-w-full">
-                <thead className="bg-slate-50">
-                  <tr>
-                    <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Asset
-                    </th>
-                    <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Price
-                    </th>
-                    <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      24h
-                    </th>
-                    <th className="hidden px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 md:table-cell">
-                      Market cap
-                    </th>
-                    <th className="hidden w-24 px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 sm:table-cell">
-                      Chart
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {topAssets.map((asset) => (
-                    <tr
-                      key={asset.id}
-                      className="border-t border-slate-100 transition hover:bg-slate-50/50"
-                    >
-                      <td className="px-4 py-4">
-                        <Link
-                          to={`/asset/${asset.id}`}
-                          className="flex items-center gap-3 font-semibold text-slate-900 hover:text-coinbase-blue"
-                        >
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
-                            {asset.symbol}
-                          </div>
-                          {asset.name}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-4 text-right text-sm font-medium text-slate-800">
-                        {formatPrice(asset.price)}
-                      </td>
-                      <td
-                        className={`px-4 py-4 text-right text-sm font-semibold ${asset.change24h >= 0 ? 'text-green-500' : 'text-red-500'}`}
-                      >
-                        {asset.change24h >= 0 ? '+' : ''}
-                        {asset.change24h.toFixed(2)}%
-                      </td>
-                      <td className="hidden px-4 py-4 text-right text-sm text-slate-600 md:table-cell">
-                        {formatCompact(asset.marketCap)}
-                      </td>
-                      <td className="hidden w-24 px-4 py-3 sm:table-cell">
-                        <div className="flex justify-end">
-                          <PriceChart
-                            data={asset.chartData['1D']}
-                            width={80}
-                            height={32}
-                            className="rounded"
-                          />
-                        </div>
-                      </td>
+            {loading ? (
+              <div className="px-6 py-12 text-center text-sm font-medium text-slate-600">
+                Loading top assets...
+              </div>
+            ) : error ? (
+              <div className="px-6 py-12 text-center text-sm text-red-700">{error}</div>
+            ) : hasMarketData ? (
+              <div className="overflow-x-auto">
+                <table className="min-w-full">
+                  <thead className="bg-slate-50">
+                    <tr>
+                      <th className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Asset
+                      </th>
+                      <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        Price
+                      </th>
+                      <th className="px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        24h
+                      </th>
+                      <th className="hidden px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 md:table-cell">
+                        Market cap
+                      </th>
+                      <th className="hidden w-24 px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 sm:table-cell">
+                        Chart
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {topAssets.map((asset) => (
+                      <tr
+                        key={asset.id}
+                        className="border-t border-slate-100 transition hover:bg-slate-50/50"
+                      >
+                        <td className="px-4 py-4">
+                          <Link
+                            to={`/asset/${asset.id}`}
+                            className="flex items-center gap-3 font-semibold text-slate-900 hover:text-coinbase-blue"
+                          >
+                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
+                              {asset.symbol}
+                            </div>
+                            {asset.name}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-4 text-right text-sm font-medium text-slate-800">
+                          {formatPrice(asset.price)}
+                        </td>
+                        <td
+                          className={`px-4 py-4 text-right text-sm font-semibold ${asset.change24h >= 0 ? 'text-green-500' : 'text-red-500'}`}
+                        >
+                          {asset.change24h >= 0 ? '+' : ''}
+                          {asset.change24h.toFixed(2)}%
+                        </td>
+                        <td className="hidden px-4 py-4 text-right text-sm text-slate-600 md:table-cell">
+                          {formatCompact(asset.marketCap)}
+                        </td>
+                        <td className="hidden w-24 px-4 py-3 sm:table-cell">
+                          <div className="flex justify-end">
+                            <PriceChart
+                              data={asset.chartData['1D']}
+                              width={80}
+                              height={32}
+                              className="rounded"
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="px-6 py-12 text-center text-sm text-slate-600">
+                No assets available right now.
+              </div>
+            )}
           </div>
         </PageContainer>
       </section>

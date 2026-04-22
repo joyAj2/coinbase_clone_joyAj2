@@ -5,6 +5,7 @@ import PageContainer from './PageContainer'
 import MobileMenu from './MobileMenu'
 import Button from '../common/Button'
 import coinbaseLogo from '../../assets/coinbase.png'
+import { useAuth } from '../../context/AuthContext'
 
 const navItems = [
   { to: '/', label: 'Home' },
@@ -18,6 +19,7 @@ function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
+  const { isAuthenticated, logout } = useAuth()
   const isHome = location.pathname === '/'
   const isTransparent = isHome && !scrolled
 
@@ -61,19 +63,35 @@ function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <NavLink
-            to="/signin"
-            className={`rounded-full px-4 py-2 text-sm font-medium transition ${isTransparent ? 'text-slate-700 hover:bg-slate-100/80' : 'text-slate-900 hover:bg-slate-100'}`}
-          >
-            Sign In
-          </NavLink>
-          <Button
-            to="/signup"
-            variant="primary"
-            size="md"
-          >
-            Get Started
-          </Button>
+          {isAuthenticated ? (
+            <>
+              <NavLink
+                to="/profile"
+                className={`rounded-full px-4 py-2 text-sm font-medium transition ${isTransparent ? 'text-slate-700 hover:bg-slate-100/80' : 'text-slate-900 hover:bg-slate-100'}`}
+              >
+                Profile
+              </NavLink>
+              <Button variant="secondary" size="md" onClick={logout}>
+                Log Out
+              </Button>
+            </>
+          ) : (
+            <>
+              <NavLink
+                to="/login"
+                className={`rounded-full px-4 py-2 text-sm font-medium transition ${isTransparent ? 'text-slate-700 hover:bg-slate-100/80' : 'text-slate-900 hover:bg-slate-100'}`}
+              >
+                Sign In
+              </NavLink>
+              <Button
+                to="/register"
+                variant="primary"
+                size="md"
+              >
+                Get Started
+              </Button>
+            </>
+          )}
         </div>
 
         <button

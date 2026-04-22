@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import Input from '../components/common/Input'
 import PageContainer from '../components/layout/PageContainer'
+import { useAuth } from '../context/AuthContext'
 
 function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value || '')
@@ -22,6 +23,8 @@ function getPasswordStrength(password) {
 }
 
 function SignUp() {
+  const navigate = useNavigate()
+  const { register } = useAuth()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
@@ -30,6 +33,8 @@ function SignUp() {
   const [agreeTerms, setAgreeTerms] = useState(false)
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
+  const [submitError, setSubmitError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   const strength = useMemo(() => getPasswordStrength(password), [password])
 
@@ -47,7 +52,7 @@ function SignUp() {
     return Object.keys(next).length === 0
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setTouched({
       firstName: true,
@@ -58,7 +63,16 @@ function SignUp() {
       agreeTerms: true,
     })
     if (!validate()) return
-    // Demo: would call signup API here
+    try {
+      setSubmitting(true)
+      setSubmitError('')
+      await register(`${firstName.trim()} ${lastName.trim()}`, email, password)
+      navigate('/', { replace: true })
+    } catch (error) {
+      setSubmitError(error.response?.data?.message || 'Unable to create your account right now.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -74,6 +88,11 @@ function SignUp() {
             </p>
 
             <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+              {submitError ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {submitError}
+                </div>
+              ) : null}
               <div className="grid grid-cols-2 gap-4">
                 <Input
                   id="signup-firstname"
@@ -195,14 +214,17 @@ function SignUp() {
                   </p>
                 )}
               </div>
-              <Button type="submit" fullWidth>
+              <Button type="submit" fullWidth loading={submitting}>
                 Create Account
               </Button>
             </form>
+            <p className="mt-4 text-center text-xs text-slate-500">
+              Demo app – do not use your real password
+            </p>
           </div>
           <p className="mt-6 text-center text-sm text-slate-600">
             Already have an account?{' '}
-            <Link to="/signin" className="font-semibold text-coinbase-blue hover:underline">
+            <Link to="/login" className="font-semibold text-coinbase-blue hover:underline">
               Sign in
             </Link>
           </p>

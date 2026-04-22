@@ -103,3 +103,30 @@ You must deploy your completed project on **Netlify**.
 ## follow this link overview coinbase clone
 
 https://effulgent-churros-4678b8.netlify.app/
+
+## Backend Integration
+
+This frontend now connects to the Express and MongoDB backend located in `D:\Joy\l300\IA\interim-assesment-joyAj2`.
+
+### Local Development
+
+1. Start the backend:
+   - `cd D:\Joy\l300\IA\interim-assesment-joyAj2`
+   - `npm install`
+   - update `.env`
+   - `npm run dev`
+2. Start the frontend:
+   - `cd D:\Joy\l300\IA\coinbase-clone-joyAj2`
+   - `npm install`
+   - update `.env` if needed
+   - `npm run dev`
+
+### Frontend API Usage
+
+- `VITE_API_URL` configures the backend base URL
+- Auth is managed through `src/context/AuthContext.jsx`
+- Session restore uses `GET /api/auth/profile`
+- Crypto pages load data from:
+  - `GET /api/crypto`
+  - `GET /api/crypto/gainers`
+  - `GET /api/crypto/new`

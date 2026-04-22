@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { XMarkIcon } from '@heroicons/react/24/outline'
 import Button from '../common/Button'
+import { useAuth } from '../../context/AuthContext'
 
 const navItems = [
   { to: '/', label: 'Home' },
@@ -11,6 +12,7 @@ const navItems = [
 
 function MobileMenu({ isOpen, onClose }) {
   const location = useLocation()
+  const { isAuthenticated, logout } = useAuth()
 
   useEffect(() => {
     if (isOpen) {
@@ -68,16 +70,40 @@ function MobileMenu({ isOpen, onClose }) {
             </NavLink>
           ))}
           <div className="mt-6 flex flex-col gap-3 border-t border-slate-200 pt-6">
-            <Link
-              to="/signin"
-              className="rounded-full border border-slate-200 py-3 text-center text-base font-semibold text-slate-900 hover:bg-slate-50"
-              onClick={onClose}
-            >
-              Sign In
-            </Link>
-            <Button to="/signup" fullWidth onClick={onClose}>
-              Get Started
-            </Button>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/profile"
+                  className="rounded-full border border-slate-200 py-3 text-center text-base font-semibold text-slate-900 hover:bg-slate-50"
+                  onClick={onClose}
+                >
+                  Profile
+                </Link>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={async () => {
+                    await logout()
+                    onClose()
+                  }}
+                >
+                  Log Out
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="rounded-full border border-slate-200 py-3 text-center text-base font-semibold text-slate-900 hover:bg-slate-50"
+                  onClick={onClose}
+                >
+                  Sign In
+                </Link>
+                <Button to="/register" fullWidth onClick={onClose}>
+                  Get Started
+                </Button>
+              </>
+            )}
           </div>
         </nav>
       </aside>

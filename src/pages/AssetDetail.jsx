@@ -6,8 +6,8 @@ import Button from '../components/common/Button'
 import Card from '../components/common/Card'
 import PageContainer from '../components/layout/PageContainer'
 import PriceChart from '../components/crypto/PriceChart'
-import { cryptoAssets } from '../data/cryptoData'
 import { useWatchlist } from '../context/AppContext'
+import { useCryptoFeed } from '../hooks/useCryptoFeed'
 
 const TIME_RANGES = ['1H', '1D', '1W', '1M', '1Y', 'All']
 
@@ -38,8 +38,34 @@ function formatSupply(value) {
 function AssetDetail() {
   const { id } = useParams()
   const [timeRange, setTimeRange] = useState('1D')
-  const asset = cryptoAssets.find((coin) => String(coin.id) === String(id))
   const { isWatched, toggleWatchlist } = useWatchlist()
+  const { assets: cryptoAssets, loading, error } = useCryptoFeed('/api/crypto')
+  const asset = cryptoAssets.find((coin) => String(coin.id) === String(id))
+
+  if (loading) {
+    return (
+      <section className="py-16">
+        <PageContainer>
+          <div className="flex items-center gap-3 text-sm font-medium text-slate-600">
+            <span className="size-5 animate-spin rounded-full border-2 border-slate-300 border-t-coinbase-blue" />
+            Loading asset details...
+          </div>
+        </PageContainer>
+      </section>
+    )
+  }
+
+  if (error) {
+    return (
+      <section className="py-16">
+        <PageContainer>
+          <div className="rounded-xl border border-red-200 bg-red-50 px-6 py-4 text-sm text-red-700">
+            {error}
+          </div>
+        </PageContainer>
+      </section>
+    )
+  }
 
   if (!asset) {
     return (

@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { cryptoAssets } from '../data/cryptoData'
 
 /**
  * Filter, sort, and search crypto data.
@@ -9,10 +8,12 @@ import { cryptoAssets } from '../data/cryptoData'
  * @param {string} [options.sortBy='marketCap'] - 'marketCap' | 'price' | 'change24h' | 'change7d' | 'volume' | 'name'
  * @param {string} [options.sortDir='desc'] - 'asc' | 'desc'
  * @param {string[]} [options.watchlist=[]] - Symbols for watchlist tab filter
- * @returns {{ assets: typeof cryptoAssets }}
+ * @param {Array} [options.assets=[]] - Assets to filter and sort
+ * @returns {{ assets: Array }}
  */
 export function useCrypto(options = {}) {
   const {
+    assets = [],
     searchQuery = '',
     filterTab = 'all',
     sortBy = 'marketCap',
@@ -21,7 +22,7 @@ export function useCrypto(options = {}) {
   } = options
 
   return useMemo(() => {
-    let list = [...cryptoAssets]
+    let list = [...assets]
 
     // Tab filter
     if (filterTab === 'gainers') {
@@ -63,5 +64,5 @@ export function useCrypto(options = {}) {
     }
 
     return { assets: list }
-  }, [searchQuery, filterTab, sortBy, sortDir, watchlist])
+  }, [assets, searchQuery, filterTab, sortBy, sortDir, watchlist])
 }

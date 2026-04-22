@@ -1,18 +1,30 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import Input from '../components/common/Input'
 import PageContainer from '../components/layout/PageContainer'
+import { useAuth } from '../context/AuthContext'
 
 function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value || '')
 }
 
 function SignIn() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { login, isAuthenticated } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
+  const [submitError, setSubmitError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(location.state?.from?.pathname || '/', { replace: true })
+    }
+  }, [isAuthenticated, location.state, navigate])
 
   const validate = () => {
     const next = {}
@@ -23,11 +35,20 @@ function SignIn() {
     return Object.keys(next).length === 0
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setTouched({ email: true, password: true })
     if (!validate()) return
-    // Demo: would call auth API here
+    try {
+      setSubmitting(true)
+      setSubmitError('')
+      await login(email, password)
+      navigate(location.state?.from?.pathname || '/', { replace: true })
+    } catch (error) {
+      setSubmitError(error.response?.data?.message || 'Unable to sign in right now.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -88,6 +109,11 @@ function SignIn() {
             </div>
 
             <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+              {submitError ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {submitError}
+                </div>
+              ) : null}
               <Input
                 id="signin-email"
                 label="Email"
@@ -123,14 +149,17 @@ function SignIn() {
                   containerClassName=""
                 />
               </div>
-              <Button type="submit" fullWidth>
+              <Button type="submit" fullWidth loading={submitting}>
                 Sign In
               </Button>
             </form>
+            <p className="mt-4 text-center text-xs text-slate-500">
+              Demo app – do not use your real password
+            </p>
           </div>
           <p className="mt-6 text-center text-sm text-slate-600">
             Don&apos;t have an account?{' '}
-            <Link to="/signup" className="font-semibold text-coinbase-blue hover:underline">
+            <Link to="/register" className="font-semibold text-coinbase-blue hover:underline">
               Sign up
             </Link>
           </p>

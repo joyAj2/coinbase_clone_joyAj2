@@ -4,6 +4,7 @@ import Input from '../components/common/Input'
 import PageContainer from '../components/layout/PageContainer'
 import { useWatchlist } from '../context/AppContext'
 import { useCrypto } from '../hooks/useCrypto'
+import { useCryptoFeed } from '../hooks/useCryptoFeed'
 
 const TABS = [
   { id: 'all', label: 'All Assets' },
@@ -19,8 +20,25 @@ function Explore() {
   const [sortBy, setSortBy] = useState('marketCap')
   const [sortDir, setSortDir] = useState('desc')
   const { watchedSymbols, isWatched, toggleWatchlist } = useWatchlist()
+  const { assets: allAssets, loading: allLoading, error: allError } = useCryptoFeed('/api/crypto')
+  const { assets: gainersAssets, loading: gainersLoading, error: gainersError } = useCryptoFeed('/api/crypto/gainers')
+  const { assets: newAssets, loading: newLoading, error: newError } = useCryptoFeed('/api/crypto/new')
+
+  const activeAssets =
+    activeTab === 'gainers'
+      ? gainersAssets
+      : activeTab === 'new'
+        ? newAssets
+        : allAssets
+
+  const activeLoading =
+    activeTab === 'gainers' ? gainersLoading : activeTab === 'new' ? newLoading : allLoading
+
+  const activeError =
+    activeTab === 'gainers' ? gainersError : activeTab === 'new' ? newError : allError
 
   const { assets: filteredAssets } = useCrypto({
+    assets: activeAssets,
     searchQuery: query,
     filterTab: activeTab,
     sortBy,
@@ -71,7 +89,18 @@ function Explore() {
         </div>
 
         <div className="mt-8">
-          {filteredAssets.length === 0 ? (
+          {activeLoading ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/50 px-6 py-12 text-center">
+              <div className="inline-flex items-center gap-3 text-sm font-medium text-slate-600">
+                <span className="size-5 animate-spin rounded-full border-2 border-slate-300 border-t-coinbase-blue" />
+                Loading crypto data...
+              </div>
+            </div>
+          ) : activeError ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-6 py-12 text-center text-sm text-red-700">
+              {activeError}
+            </div>
+          ) : filteredAssets.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50/50 px-6 py-12 text-center">
               <p className="text-slate-600">
                 {activeTab === 'watchlist'

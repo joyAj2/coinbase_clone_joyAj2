@@ -48,6 +48,10 @@ function Footer() {
             <p className="text-sm text-slate-600">
               © {new Date().getFullYear()} Coinbase Clone. For educational use.
             </p>
+            <p className="max-w-md text-sm text-slate-600">
+              This is a demo project created for educational purposes only. Not affiliated with
+              Coinbase, Inc. Do not use real financial data or passwords.
+            </p>
             <div className="flex items-center gap-1">
               <SocialIcon href="#" label="Twitter">
                 <svg className="size-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
